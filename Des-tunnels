@@ -1,0 +1,21 @@
+FROM alpine:latest
+
+# Installer SSH, wstunnel et configurer les outils de base
+RUN apk add --no-cache openssh-server curl bash && \
+    curl -L -o /usr/local/bin/wstunnel https://github.com/erebe/wstunnel/releases/download/v9.7.0/wstunnel-linux-amd64 && \
+    chmod +x /usr/local/bin/wstunnel
+
+# Configurer SSH (Autoriser la connexion par mot de passe)
+RUN mkdir /var/run/sshd && \
+    echo 'PermitRootLogin yes' >> /etc/ssh/sshd_config && \
+    echo 'PasswordAuthentication yes' >> /etc/ssh/sshd_config && \
+    echo 'Port 2222' >> /etc/ssh/sshd_config
+
+# Définir le mot de passe du serveur SSH
+RUN echo "root:oradi_ssh_2026" | chpasswd
+
+# Générer les clés SSH nécessaires
+RUN ssh-keygen -A
+
+# Lancer wstunnel sur le port par défaut de Render (10000) et rediriger vers le SSH (2222)
+CMD ["wstunnel", "--server", "ws://0.0.0.0:10000", "--restrictTo=127.0.0.1:2222"]
